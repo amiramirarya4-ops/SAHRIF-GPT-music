@@ -1,0 +1,190 @@
+services:
+  app:
+    build: .
+    command: gunicorn -w 4 -k uvicorn.workers.UvicornWorker final_music_bot:app -b 0.0.0.0:8000
+    ports:
+      - "8000:8000"
+    environment:
+      - DATABASE_URL=postgresql://musicbot:password@db:5432/musicbot
+      - REDIS_URL=redis://redis:6379/0
+      - TELEGRAM_BOT_TOKEN=${TELEGRAM_BOT_TOKEN}
+      - DOWNLOAD_BOT_URL=http://download-bot-api:8003
+      - SPOTIFY_CLIENT_ID=${SPOTIFY_CLIENT_ID}
+      - SPOTIFY_CLIENT_SECRET=${SPOTIFY_CLIENT_SECRET}
+      - PROXY_LIST=${PROXY_LIST}
+    volumes:
+      - ./cache:/app/cache
+    depends_on:
+      - db
+      - redis
+    restart: unless-stopped
+
+  celery-worker:
+    build: .
+    command: sh -c "celery -A tasks.celery_app worker --loglevel=info --concurrency=${CELERY_CONCURRENCY:-1} -Q q_worker_1"
+    environment:
+      - DATABASE_URL=postgresql://musicbot:password@db:5432/musicbot
+      - REDIS_URL=redis://redis:6379/0
+      - TELEGRAM_BOT_TOKEN=${TELEGRAM_BOT_TOKEN}
+      - TELEGRAM_BOT_USERNAME=${TELEGRAM_BOT_USERNAME}
+      - TELEGRAM_API_ID=${TELEGRAM_API_ID}
+      - TELEGRAM_API_HASH=${TELEGRAM_API_HASH}
+      - TELETHON_SESSION_NAME=worker_1
+      - TELETHON_SESSION_DIR=/app/sessions
+      - WORKER_QUEUES=q_worker_1,celery
+      - ARCHIVE_CHANNEL_ID=${ARCHIVE_CHANNEL_ID}
+      - SINGLE_ARCHIVE_CHANNEL_ID=${SINGLE_ARCHIVE_CHANNEL_ID}
+      - ALBUM_ARCHIVE_CHANNEL_ID=${ALBUM_ARCHIVE_CHANNEL_ID}
+      - PLAYLIST_ARCHIVE_CHANNEL_ID=${PLAYLIST_ARCHIVE_CHANNEL_ID}
+      - SPOTIFY_CLIENT_ID=${SPOTIFY_CLIENT_ID}
+      - SPOTIFY_CLIENT_SECRET=${SPOTIFY_CLIENT_SECRET}
+      - MAJID_API_TOKENS=${MAJID_API_TOKENS}
+      - MAJID_API_TOKEN=${MAJID_API_TOKEN}
+      - CELERY_CONCURRENCY=${CELERY_CONCURRENCY:-1}
+      - PROXY_LIST=${PROXY_LIST}
+    volumes:
+      - ./cache:/app/cache
+      - ./sessions:/app/sessions
+    depends_on:
+      - db
+      - redis
+    restart: unless-stopped
+
+  celery-worker-2:
+    build: .
+    command: sh -c "celery -A tasks.celery_app worker --loglevel=info --concurrency=${CELERY_CONCURRENCY:-1} -Q q_worker_2"
+    environment:
+      - DATABASE_URL=postgresql://musicbot:password@db:5432/musicbot
+      - REDIS_URL=redis://redis:6379/0
+      - TELEGRAM_BOT_TOKEN=${TELEGRAM_BOT_TOKEN}
+      - TELEGRAM_BOT_USERNAME=${TELEGRAM_BOT_USERNAME}
+      - TELEGRAM_API_ID=${TELEGRAM_API_ID}
+      - TELEGRAM_API_HASH=${TELEGRAM_API_HASH}
+      - TELETHON_SESSION_NAME=worker_2
+      - TELETHON_SESSION_DIR=/app/sessions
+      - WORKER_QUEUES=q_worker_2,celery
+      - ARCHIVE_CHANNEL_ID=${ARCHIVE_CHANNEL_ID}
+      - SINGLE_ARCHIVE_CHANNEL_ID=${SINGLE_ARCHIVE_CHANNEL_ID}
+      - ALBUM_ARCHIVE_CHANNEL_ID=${ALBUM_ARCHIVE_CHANNEL_ID}
+      - PLAYLIST_ARCHIVE_CHANNEL_ID=${PLAYLIST_ARCHIVE_CHANNEL_ID}
+      - SPOTIFY_CLIENT_ID=${SPOTIFY_CLIENT_ID}
+      - SPOTIFY_CLIENT_SECRET=${SPOTIFY_CLIENT_SECRET}
+      - MAJID_API_TOKENS=${MAJID_API_TOKENS}
+      - MAJID_API_TOKEN=${MAJID_API_TOKEN}
+      - CELERY_CONCURRENCY=${CELERY_CONCURRENCY:-1}
+      - PROXY_LIST=${PROXY_LIST}
+    volumes:
+      - ./sessions:/app/sessions
+    depends_on:
+      - db
+      - redis
+    restart: unless-stopped
+
+  celery-worker-3:
+    build: .
+    command: sh -c "celery -A tasks.celery_app worker --loglevel=info --concurrency=${CELERY_CONCURRENCY:-1} -Q q_worker_3"
+    environment:
+      - DATABASE_URL=postgresql://musicbot:password@db:5432/musicbot
+      - REDIS_URL=redis://redis:6379/0
+      - TELEGRAM_BOT_TOKEN=${TELEGRAM_BOT_TOKEN}
+      - TELEGRAM_BOT_USERNAME=${TELEGRAM_BOT_USERNAME}
+      - TELEGRAM_API_ID=${TELEGRAM_API_ID}
+      - TELEGRAM_API_HASH=${TELEGRAM_API_HASH}
+      - TELETHON_SESSION_NAME=worker_3
+      - TELETHON_SESSION_DIR=/app/sessions
+      - WORKER_QUEUES=q_worker_3,celery
+      - ARCHIVE_CHANNEL_ID=${ARCHIVE_CHANNEL_ID}
+      - SINGLE_ARCHIVE_CHANNEL_ID=${SINGLE_ARCHIVE_CHANNEL_ID}
+      - ALBUM_ARCHIVE_CHANNEL_ID=${ALBUM_ARCHIVE_CHANNEL_ID}
+      - PLAYLIST_ARCHIVE_CHANNEL_ID=${PLAYLIST_ARCHIVE_CHANNEL_ID}
+      - SPOTIFY_CLIENT_ID=${SPOTIFY_CLIENT_ID}
+      - SPOTIFY_CLIENT_SECRET=${SPOTIFY_CLIENT_SECRET}
+      - MAJID_API_TOKENS=${MAJID_API_TOKENS}
+      - MAJID_API_TOKEN=${MAJID_API_TOKEN}
+      - CELERY_CONCURRENCY=${CELERY_CONCURRENCY:-1}
+      - PROXY_LIST=${PROXY_LIST}
+    volumes:
+      - ./sessions:/app/sessions
+    depends_on:
+      - db
+      - redis
+    restart: unless-stopped
+
+  celery-beat:
+    build: .
+    command: celery -A tasks.celery_app beat --loglevel=info
+    environment:
+      - DATABASE_URL=postgresql://musicbot:password@db:5432/musicbot
+      - REDIS_URL=redis://redis:6379/0
+    depends_on:
+      - db
+      - redis
+    restart: unless-stopped
+
+  poller:
+    build: .
+    command: python poller.py
+    environment:
+      - REDIS_URL=redis://redis:6379/0
+      - MAIN_API_URL=http://app:8000/process-music-request
+      - TELEGRAM_BOT_TOKEN=${TELEGRAM_BOT_TOKEN}
+      - DATABASE_URL=postgresql://musicbot:password@db:5432/musicbot
+      - ARCHIVE_CHANNEL_ID=${ARCHIVE_CHANNEL_ID}
+      - ARCHIVE_CHANNEL_IDS=${ARCHIVE_CHANNEL_IDS}
+    depends_on:
+      - redis
+    restart: unless-stopped
+
+  db:
+    image: postgres:15
+    environment:
+      - POSTGRES_DB=musicbot
+      - POSTGRES_USER=musicbot
+      - POSTGRES_PASSWORD=password
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    command: redis-server --appendonly yes
+    volumes:
+      - redis_data:/data
+    restart: unless-stopped
+
+  download-bot-api:
+    build: .
+    command: gunicorn -w 4 -k uvicorn.workers.UvicornWorker download_bot_system:download_app -b 0.0.0.0:8003
+    ports:
+      - "8003:8003"
+    environment:
+      - DATABASE_URL=postgresql://musicbot:password@db:5432/musicbot
+      - REDIS_URL=redis://redis:6379/0
+      - DOWNLOAD_BOT_TOKEN=${DOWNLOAD_BOT_TOKEN}
+      - YOUTUBE_COOKIES_FILE=/app/youtube_cookies.txt
+      - PROXY_LIST=${PROXY_LIST}
+      - WORKER_SHARDS=${WORKER_SHARDS:-3}
+      - CELERY_QUEUE_PREFIX=${CELERY_QUEUE_PREFIX:-q_worker_}
+    volumes:
+      - ./youtube_cookies.txt:/app/youtube_cookies.txt
+    depends_on:
+      - db
+      - redis
+    restart: unless-stopped
+
+  nginx:
+    image: nginx:alpine
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx.conf:/etc/nginx/nginx.conf
+      - ./ssl:/etc/nginx/ssl
+    depends_on:
+      - app
+      - download-bot-api # Nginx might need to proxy this too, or just ensure it's up
+    restart: unless-stopped
+
+volumes:
+  postgres_data:
+  redis_data:

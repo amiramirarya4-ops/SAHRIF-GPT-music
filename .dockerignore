@@ -1,0 +1,20 @@
+# Prevent huge build context
+venv/
+__pycache__/
+*.pyc
+*.pyo
+*.log
+*.session
+sessions/
+cache/
+ssl/
+.git/
+.qodo/
+*.env
+.env
+*.db
+youtube_cookies.txt
+node_modules/
+*.tar
+*.zip
+*.7z

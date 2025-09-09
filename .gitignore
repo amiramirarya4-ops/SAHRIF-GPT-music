@@ -1,0 +1,36 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# Environments
+venv/
+.env
+
+# Local artifacts
+.cache
+*.log
+*.diff
+*.db
+sql_app.db
+
+# App data
+cache/
+sessions/
+*.session
+ssl/
+youtube_cookies.txt
+
+# Editors/OS
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+
+# Tools
+.qodo/
+
+# Docker volumes (if created locally)
+postgres_data/
+redis_data/
